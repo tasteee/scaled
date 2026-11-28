@@ -77,9 +77,11 @@ type names. Common aliases include `Cm`, `Cm7`, `CM7`, and `Cadd9`. Use
 Scale aliases include major, minor, and the seven major-scale modes.
 
 `getScaleChords()` uses 255 chord definitions and 76 scales. It
-checks every required chord pitch against the scale. Optional-index arrays
-are retained as metadata; omission variants are not synthesized. Chords are
-ordered by scale degree, then source chord-definition order.
+checks every required chord pitch against the scale. The default browser list
+keeps one definition per pitch-class set at each root and skips omission shapes,
+redundant doublings, and some uncommon variants. Pass `includeAllVariants: true`
+to list every compatible definition. Chords are ordered by scale degree, then
+source chord-definition order.
 
 Chord families are classified by the highest formula degree. Suspended and
 added-tone chords are included by default and can be excluded explicitly.
@@ -268,7 +270,7 @@ They are not separate named exports from the root package.
 | `scaled.getChord(input: ScaledT.GetChordInputT)` | `ScaledT.ChordT` | Expands `chord` from a symbol or clones a supplied chord object. Optional `octave` overrides the engine default for symbols. |
 | `scaled.getChordWithVoicing(input: ScaledT.GetChordWithVoicingInputT)` | `ScaledT.VoicedChordT` | Accepts the same chord input plus `voicing = 'rootPosition'` and `inversion = 0`. See [Voicings](#voicings). |
 | `scaled.getScale(input: ScaledT.GetScaleInputT)` | `ScaledT.ScaleT` | Requires `key` and `scale`; optional `octave` overrides the engine default. Returns formula intervals, pitch classes, and MIDI notes without adding a closing octave tonic. |
-| `scaled.getScaleChords(input: ScaledT.GetScaleChordsInputT)` | `readonly ScaledT.ChordT[]` | Requires `key` and `scale`. Accepts `octave`, `chordTypes`, `includeSuspended = true`, and `includeAddedTone = true`. Returns chords whose complete formulas fit the scale. |
+| `scaled.getScaleChords(input: ScaledT.GetScaleChordsInputT)` | `readonly ScaledT.ChordT[]` | Requires `key` and `scale`. Accepts `octave`, `chordTypes`, `includeSuspended = true`, `includeAddedTone = true`, and `includeAllVariants = false`. Returns chords whose complete formulas fit the scale. |
 | `scaled.getChordDefinitions()` | `readonly ScaledT.ChordDefinitionT[]` | Returns a fresh copy of all 255 chord definitions. |
 | `scaled.getScaleDefinitions()` | `readonly ScaledT.ScaleDefinitionT[]` | Returns a fresh copy of all 76 scale definitions, including alternate names. |
 | `scaled.ticksToBeats(ticks: number, ticksPerBeat: number)` | `number` | Divides ticks by resolution without rounding. |

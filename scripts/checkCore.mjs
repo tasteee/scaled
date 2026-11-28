@@ -26,6 +26,28 @@ for (const chord of compatibleChords) {
 const excludedChords = engine.getScaleChords({ key: 'C', scale: 'major', chordTypes: [] })
 assert.deepEqual(excludedChords, [])
 
+const bMinor = { key: 'B', scale: 'minor' }
+const bMinorPitches = new Set(engine.getScale(bMinor).pitches)
+const browseChords = engine.getScaleChords(bMinor)
+const fullCatalog = engine.getScaleChords({ ...bMinor, includeAllVariants: true })
+const browseSymbols = new Set(browseChords.map((chord) => chord.symbol))
+const browsePitchSets = new Set()
+for (const chord of browseChords) {
+  const pitches = chord.midiNotes.map((note) => note % 12).sort((a, b) => a - b)
+  const signature = `${chord.rootPitch}:${pitches.join(',')}`
+  assert.ok(pitches.every((note) => bMinorPitches.has(note)), chord.symbol)
+  assert.equal(new Set(pitches).size, pitches.length, chord.symbol)
+  assert.ok(!browsePitchSets.has(signature), chord.symbol)
+  browsePitchSets.add(signature)
+}
+for (const symbol of ['Bmin', 'C#dim', 'D', 'Emin', 'F#min', 'G', 'A', 'D6', 'Bmin7 11', 'Bmin11', 'Gmaj7 #11', 'F#min7 b9']) {
+  assert.ok(browseSymbols.has(symbol), symbol)
+}
+for (const symbol of ['Dmaj add 13', 'Bmin(no5)', 'A9 b11', 'A13(b11)', 'Gmaj7(b5)', 'C#dim #5', 'C#dim #9']) {
+  assert.ok(!browseSymbols.has(symbol), symbol)
+  assert.ok(fullCatalog.some((chord) => chord.symbol === symbol), symbol)
+}
+
 const voicingFixtures = [
   { voicing: 'rootPosition', inversion: 1, expectedNotes: [64, 67, 71, 72] },
   { voicing: 'rootPosition', inversion: -1, expectedNotes: [59, 60, 64, 67] },

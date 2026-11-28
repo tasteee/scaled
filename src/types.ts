@@ -93,6 +93,8 @@ export type GetScaleChordsInputT = GetScaleInputT & {
   readonly chordTypes?: readonly ChordFamilyT[]
   readonly includeSuspended?: boolean
   readonly includeAddedTone?: boolean
+  /** Include every compatible catalog definition, including alternate voicings. Defaults to false. */
+  readonly includeAllVariants?: boolean
 }
 
 export type ChordToneSelectorT = {
