@@ -136,13 +136,11 @@ const getAverage = (notes: readonly number[]): number => {
 type DynamicResultT = { readonly notes: readonly number[]; readonly inversion: number }
 
 // Try every inversion, an octave down, in place and an octave up. Keep the one
-// closest to the previous chord, or closest to a comfortable middle range.
+// closest to the previous chord, or start in the chord's own closed register.
 const getDynamicNotes = (chord: types.ChordT, previousNotes: readonly number[] | undefined): DynamicResultT => {
 	const closedNotes = getClosedNotes(chord)
-	const lowestNote = validation.getRequiredEntry(closedNotes, 0)
-	const octaveBase = Math.floor(lowestNote / 12) * 12
 	const hasPrevious = previousNotes !== undefined && previousNotes.length > 0
-	const targetCenter = hasPrevious ? getAverage(previousNotes) : octaveBase + 5
+	const targetCenter = getAverage(hasPrevious ? previousNotes : closedNotes)
 	const best = { notes: closedNotes, inversion: 0, cost: Number.POSITIVE_INFINITY }
 
 	for (let inversion = 0; inversion < closedNotes.length; inversion++) {

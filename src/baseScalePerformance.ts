@@ -22,13 +22,17 @@ export type ScalePerformanceT = {
 
 type SourceContextT = { readonly tonicPitch: number; readonly scaleName: string }
 
+const sourceTemplatesById = new Map(performanceTemplates.map((template) => [template.id, template]))
+
 const getMinorVariant = (input: GetScalePerformanceInputT, isMinor: boolean): recovered.RecoveredPerformanceTemplateT => {
   if (!isMinor) return input.template
   const isAvantGarde = input.template.category === 'Phrases' && input.template.subcategory === 'Avant Garde'
   const isBassVariant = input.template.category === 'Bass' && ['Melodic Bass', 'Sidechain Bass', 'Triplet Bass'].includes(input.template.subcategory)
   const shouldSelectMinor = isAvantGarde || isBassVariant
   if (!shouldSelectMinor) return input.template
-  const variantName = `${input.template.name}_minor`
+  // Factory display labels can change. Match variants using the original name for this ID.
+  const sourceName = sourceTemplatesById.get(input.template.id)?.name ?? input.template.name
+  const variantName = `${sourceName}_minor`
   const variant = performanceTemplates.find((candidate) => {
     const hasCategory = candidate.category === input.template.category
     const hasSubcategory = candidate.subcategory === input.template.subcategory
