@@ -173,7 +173,7 @@ alternating voices from that closed arrangement.
 
 | Voicing | Behavior | Min notes |
 | --- | --- | --- |
-| `dynamic` | Picks the inversion (and octave) that keeps the chord in a cohesive range, or closest to `previousMidiNotes` when given. Ignores `inversion`; the result reports the chosen one. | 1 |
+| `dynamic` | Starts with the chord's closed voicing in its own register. When `previousMidiNotes` is supplied, picks the inversion and octave closest to those notes. The result reports the automatically chosen inversion. | 1 |
 | `dynamicBass` | `dynamic`, plus the root added in the nearest octave below the lowest note. | 1 |
 | `guitar` | A playable 6-string shape in standard tuning (E2–E4 open strings, 4-fret reach). `inversion` picks the bass note. Ignores the engine octave. | 3 |
 | `drop2` | Lowers the second-highest note an octave when present. | 1 |

@@ -66,6 +66,20 @@ for (const fixture of voicingFixtures) {
   assert.deepEqual(voicedChord.midiNotes, fixture.expectedNotes, fixture.voicing)
 }
 
+const standaloneBMinor = engine.getChordWithVoicing({ chord: 'Bm', voicing: 'dynamic', octave: 2, inversion: 0 })
+assert.deepEqual(standaloneBMinor.midiNotes, [47, 50, 54])
+assert.equal(standaloneBMinor.inversion, 0)
+
+const bMinorWithBass = engine.getChordWithVoicing({ chord: 'Bm', voicing: 'dynamicBass', octave: 2 })
+assert.deepEqual(bMinorWithBass.midiNotes, [35, 47, 50, 54])
+
+const [, bMinorFollowingDMinor] = engine.getProgressionWithVoicing([
+  { chord: 'Dm', octave: 2 },
+  { chord: 'Bm', voicing: 'dynamic', octave: 2 }
+])
+assert.deepEqual(bMinorFollowingDMinor.midiNotes, [38, 42, 47])
+assert.equal(bMinorFollowingDMinor.inversion, 1)
+
 const extendedChord = engine.getChord({ chord: 'C9' })
 const lowerExtendedInversion = engine.getChordWithVoicing({ chord: 'C9', inversion: -1 })
 const upperExtendedInversion = engine.getChordWithVoicing({ chord: 'C9', inversion: 1 })
