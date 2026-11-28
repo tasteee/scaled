@@ -79,39 +79,65 @@ const checkDefinitionFilters = (definition: types.ChordDefinitionT, input: types
   return isMatchingFamily
 }
 
-const checkScaleCompatibility = (rootPitch: number, definition: types.ChordDefinitionT, scale: types.ScaleT): boolean => {
-  const intervals = catalog.getDefinitionIntervals(definition.formula)
-  const isCompatible = intervals.every((interval) => {
+const checkScaleCompatibility = (rootPitch: number, pitchClasses: readonly number[], scale: types.ScaleT): boolean => {
+  return pitchClasses.every((interval) => {
     const transposedPitch = rootPitch + interval
     const notePitch = pitch.getPitchClass(transposedPitch)
     const isScalePitch = scale.pitches.includes(notePitch)
     return isScalePitch
   })
-  return isCompatible
 }
 
-const getChordsForRoot = (rootPitch: number, definitions: readonly types.ChordDefinitionT[], scale: types.ScaleT, octave: number): readonly types.ChordT[] => {
+const isBrowseVariation = (
+  definition: types.ChordDefinitionT,
+  pitchClasses: readonly number[],
+  hasPerfectFifth: boolean
+): boolean => {
+  const { name, formula } = definition
+  if (pitchClasses.length !== formula.length || /\bno[35]\b/.test(name)) return false
+  if (name === 'dim #5' || name.startsWith('5 ')) return false
+  // Surface the Lydian spelling when the root can support a major chord with its natural fifth.
+  if (hasPerfectFifth && /^maj(?:7)?\(b5\)/.test(name)) return false
+  // Keep simple suspensions and suspended sevenths/ninths in the main list.
+  if (name.includes('sus') && (name.startsWith('6') || formula.some((degree) => degree.endsWith('13')))) return false
+  return !(hasPerfectFifth && name.includes('sus') && formula.includes('b5'))
+}
+
+const getChordsForRoot = (
+  rootPitch: number,
+  candidates: readonly { definition: types.ChordDefinitionT; pitchClasses: readonly number[] }[],
+  scale: types.ScaleT,
+  input: types.GetScaleChordsInputT,
+  octave: number
+): readonly types.ChordT[] => {
   const chords: types.ChordT[] = []
-  for (const definition of definitions) {
-    const isCompatible = checkScaleCompatibility(rootPitch, definition, scale)
-    if (!isCompatible) continue
-    const chord = buildChord(rootPitch, definition, octave)
-    chords.push(chord)
+  const seen = new Set<string>()
+  const hasPerfectFifth = scale.pitches.includes(pitch.getPitchClass(rootPitch + 7))
+  for (const { definition, pitchClasses } of candidates) {
+    if (!checkScaleCompatibility(rootPitch, pitchClasses, scale)) continue
+    if (!input.includeAllVariants) {
+      if (!isBrowseVariation(definition, pitchClasses, hasPerfectFifth)) continue
+      // Catalog order puts simpler names like 6 before equivalent spellings like add 13.
+      const signature = pitchClasses.join(',')
+      if (seen.has(signature)) continue
+      seen.add(signature)
+    }
+    if (checkDefinitionFilters(definition, input)) chords.push(buildChord(rootPitch, definition, octave))
   }
   return chords
 }
 
 export const getScaleChords = (input: types.GetScaleChordsInputT, defaultOctave: number): readonly types.ChordT[] => {
   const scale = getScale(input, defaultOctave)
-  const definitions = catalog.getChordDefinitions()
-  const filteredDefinitions = definitions.filter((definition) => {
-    const shouldInclude = checkDefinitionFilters(definition, input)
-    return shouldInclude
+  const candidates = catalog.getChordDefinitions().map((definition) => {
+    const intervals = catalog.getDefinitionIntervals(definition.formula)
+    const pitchClasses = [...new Set(intervals.map(pitch.getPitchClass))].sort((a, b) => a - b)
+    return { definition, pitchClasses }
   })
   const octave = input.octave ?? defaultOctave
   const chords: types.ChordT[] = []
   for (const rootPitch of scale.pitches) {
-    const rootChords = getChordsForRoot(rootPitch, filteredDefinitions, scale, octave)
+    const rootChords = getChordsForRoot(rootPitch, candidates, scale, input, octave)
     chords.push(...rootChords)
   }
   return chords

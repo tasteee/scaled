@@ -70,6 +70,9 @@ for (const scale of scaleCatalog) {
 let totalScalesChecked = 0
 let totalVariationsChecked = 0
 let totalVariationMismatches = 0
+let totalBrowseChordsChecked = 0
+const coreChordTypes = new Set(['maj', 'min', 'dim', 'aug', '5', 'sus2', 'sus4', '6', 'min6', '7', 'maj7', 'min7', 'dim7', 'min7(b5)'])
+const advancedVoicingTypes = new Set(['dim #5', '5 #11', '5 maj7 #11', '6(sus2)', '6(sus4)', 'maj7(sus2) 13', '13(sus4)', 'maj13(sus4)'])
 
 for (const scaleEntry of scaleChordGroups.scales) {
   totalScalesChecked++
@@ -78,7 +81,31 @@ for (const scaleEntry of scaleChordGroups.scales) {
 
   const scalePitches = scaleInfo.intervals.map((interval) => (scaleEntry.tonicPitch + interval) % 12)
 
-  const apiChords = scaled.getScaleChords({ key: ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][scaleEntry.tonicPitch], scale: scaleEntry.scaleName, octave: 4 })
+  const input = { key: ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'][scaleEntry.tonicPitch], scale: scaleEntry.scaleName, octave: 4 }
+  const apiChords = scaled.getScaleChords({ ...input, includeAllVariants: true })
+  const browseChords = scaled.getScaleChords(input)
+  const context = `${input.key} ${input.scale}`
+  const fullSymbols = new Set(apiChords.map((chord) => chord.symbol))
+  const browseSymbols = new Set(browseChords.map((chord) => chord.symbol))
+  const seenPitchSets = new Set()
+  for (const chord of browseChords) {
+    totalBrowseChordsChecked++
+    const label = `${context}: ${chord.symbol}`
+    const pitches = chord.midiNotes.map((note) => note % 12).sort((a, b) => a - b)
+    const signature = `${chord.rootPitch}:${pitches.join(',')}`
+    assert.ok(scalePitches.includes(chord.rootPitch), `Root outside the scale: ${label}`)
+    assert.ok(pitches.every((note) => scalePitches.includes(note)), `Pitch outside the scale: ${label}`)
+    assert.equal(new Set(pitches).size, pitches.length, `Repeated pitch class: ${label}`)
+    assert.ok(!seenPitchSets.has(signature), `Duplicate chord at this root: ${label}`)
+    assert.ok(!/no[35]/.test(chord.chordType), `Omission voicing: ${label}`)
+    assert.ok(!advancedVoicingTypes.has(chord.chordType), `Advanced voicing: ${label}`)
+    assert.ok(fullSymbols.has(chord.symbol), `Missing compatible catalog definition: ${label}`)
+    seenPitchSets.add(signature)
+  }
+  for (const chord of apiChords) {
+    if (!coreChordTypes.has(chord.chordType)) continue
+    assert.ok(browseSymbols.has(chord.symbol), `Missing core chord: ${context}: ${chord.symbol}`)
+  }
   for (const variationGroup of scaleEntry.variations) {
     totalVariationsChecked++
     const rootPitch = variationGroup.rootPitch
@@ -147,5 +174,6 @@ assert.equal(diatonicPitchClassMatches, 24360, 'All 24,360 diatonic degree chord
 
 console.log(`[PASS] Scale Chord Parity Audit Passed:
   - 912/912 Scales Audited across all 12 tonics
+  - ${totalBrowseChordsChecked.toLocaleString('en-US')} Default chord results checked for unique pitch sets, in-scale notes, and voicing exclusions
   - 6,024/6,024 Variation Buckets checked with 0 mismatches (100% exact parity)
   - 24,360/24,360 Diatonic degree chords matched against native C++ generator sets`)
