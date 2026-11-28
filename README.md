@@ -207,6 +207,11 @@ const performanceTemplates = scaled.performanceTemplates
 Every engine exposes 14 voicing presets and 1,060 factory performance
 templates. The main entry includes the full catalog.
 
+Factory display names are numbered within each category, such as
+`Bass 001 (Basic)`, `Groove 001`, and `Strummed 001 (Fast)`. Meter labels
+and triplet feel are shown where available. Use each template's stable `id`
+to save selections or match summaries to templates.
+
 Factory templates have a different type from playable custom patterns.
 Their source note indices are not target chord-tone indices. Convert them
 with `scaled.adaptPerformanceTemplate({ template, midiNotes, key, scale, octave })`

@@ -18,13 +18,35 @@ const summaryIdentifiers = scaled.performanceSummaries.map(getTemplateIdentifier
 assert.deepEqual(publicIdentifiers, expectedIdentifiers, 'Only Scale Based Sequences should be hidden')
 assert.deepEqual(summaryIdentifiers, publicIdentifiers, 'Template summaries must match available performances')
 
-const expectedCategories = ['Bass', 'Grooves', 'Melody', 'Passages', 'Phrases', 'Rhythms', 'Sequences', 'StrummedSequences']
-for (const category of expectedCategories) {
-  const hasCategory = scaled.performanceTemplates.some((template) => {
-    const hasMatchingCategory = template.category === category
-    return hasMatchingCategory
-  })
-  assert.ok(hasCategory, `${category} must remain available`)
+const expectedNamesByCategory = {
+  Bass: ['Bass', 234],
+  Grooves: ['Groove', 151],
+  Melody: ['Melody', 295],
+  Passages: ['Passage', 7],
+  Phrases: ['Phrase', 183],
+  Rhythms: ['Rhythm', 102],
+  Sequences: ['Sequence', 58],
+  StrummedSequences: ['Strummed', 30]
+}
+for (const [category, [prefix, count]] of Object.entries(expectedNamesByCategory)) {
+  const summaries = scaled.performanceSummaries.filter((summary) => summary.category === category)
+  assert.equal(summaries.length, count, category)
+  for (const [index, summary] of summaries.entries()) {
+    const original = expectedTemplates.find((template) => template.id === summary.id)
+    const stem = `${prefix} ${String(index + 1).padStart(3, '0')}`
+    const meter = original.name.match(/\b\d+\/\d+\b/)?.[0]
+    const isTriplet = /triplet/i.test(original.subcategory)
+    const firstWord = original.name.split(' ')[0]
+    const clearDescriptions = ['Basic', 'Chordal', 'Common', 'Fast', 'Progression', 'Riff', 'Slow', 'Straight', 'Synth', 'Theme']
+    const description = category !== 'Grooves' && clearDescriptions.includes(firstWord) ? firstWord : ''
+    const qualifier = meter ?? (isTriplet ? 'Triplet' : description)
+    const suffix = qualifier ? ` (${qualifier})` : ''
+    assert.equal(summary.name, stem + suffix, original.name)
+  }
+}
+for (const [index, template] of scaled.performanceTemplates.entries()) {
+  const { name, ...original } = expectedTemplates[index]
+  assert.deepEqual(template, { ...original, name: scaled.performanceSummaries[index].name }, name)
 }
 
 const scaleDefinitions = scaled.getScaleDefinitions()
